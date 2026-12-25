@@ -1,0 +1,27 @@
+{
+  "groups": [
+    { "id": "one", "label": "Example group 1", "color": "#5aa9e6" },
+    { "id": "two", "label": "Example group 2", "color": "#e0a458" },
+    { "id": "three", "label": "Example group 3", "color": "#6bbf8a" }
+  ],
+  "nodes": [
+    {
+      "id": "a",
+      "title": "Example node A",
+      "group": "one",
+      "notes": "Write your notes here in **Markdown**.\n\n- [ ] Checklists work\n- [x] So do finished items\n\n```\ncode blocks work too\n```\n\nYou can also link to [another node](#node=d).",
+      "links": [{ "title": "Markdown guide", "url": "https://www.markdownguide.org/basic-syntax/" }]
+    },
+    { "id": "b", "title": "Example node B", "group": "two", "notes": "Notes for node B." },
+    { "id": "c", "title": "Example node C", "group": "two", "notes": "Notes for node C." },
+    { "id": "d", "title": "Example node D", "group": "three", "notes": "Notes for node D." },
+    { "id": "e", "title": "Example node E", "group": "three" }
+  ],
+  "edges": [
+    { "from": "a", "to": "b", "label": "option 1" },
+    { "from": "a", "to": "c", "label": "option 2" },
+    { "from": "b", "to": "d" },
+    { "from": "c", "to": "d" },
+    { "from": "c", "to": "e" }
+  ]
+}
