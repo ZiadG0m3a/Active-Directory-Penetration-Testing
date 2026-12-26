@@ -48,19 +48,21 @@ function graphStyle() {
   const v = name => css.getPropertyValue(name).trim();
   return [
     { selector: 'node', style: {
-      shape: 'round-rectangle', width: 170, height: 'data(height)',
-      'background-color': v('--surface'), 'border-width': 2, 'border-color': 'data(color)',
-      label: 'data(title)', color: v('--text'), 'font-size': 14, 'font-family': 'system-ui, Segoe UI, sans-serif',
+      shape: 'round-rectangle', width: 172, height: 'data(height)',
+      'background-color': v('--surface'), 'border-width': 1.5, 'border-color': 'data(color)',
+      label: 'data(title)', color: v('--text'), 'font-size': 13, 'font-weight': 500,
+      'font-family': 'JetBrains Mono, ui-monospace, Consolas, monospace',
       'text-valign': 'center', 'text-halign': 'center', 'text-wrap': 'wrap', 'text-max-width': 146,
     } },
     { selector: 'edge', style: {
-      width: 2, 'line-color': v('--edge'), 'target-arrow-color': v('--edge'), 'target-arrow-shape': 'triangle',
-      'curve-style': 'bezier', label: 'data(label)', color: v('--muted'), 'font-size': 12,
+      width: 1.5, 'line-color': v('--edge'), 'target-arrow-color': v('--edge'), 'target-arrow-shape': 'triangle',
+      'arrow-scale': 0.9, 'curve-style': 'bezier', label: 'data(label)', color: v('--muted'), 'font-size': 11,
+      'font-family': 'JetBrains Mono, ui-monospace, Consolas, monospace',
       'text-background-color': v('--bg'), 'text-background-opacity': 1, 'text-background-padding': 3,
     } },
-    { selector: '.dim', style: { opacity: 0.2 } },
-    { selector: 'edge.path', style: { width: 3, 'line-color': v('--accent'), 'target-arrow-color': v('--accent') } },
-    { selector: 'node.current', style: { 'border-width': 5, 'background-color': v('--raised') } },
+    { selector: '.dim', style: { opacity: 0.16 } },
+    { selector: 'edge.path', style: { width: 2.5, 'line-color': v('--accent'), 'target-arrow-color': v('--accent'), color: v('--text') } },
+    { selector: 'node.current', style: { 'border-width': 3.5, 'background-color': v('--raised') } },
     { selector: '.off', style: { display: 'none' } },
   ];
 }
@@ -71,7 +73,7 @@ const wrappable = title => title.replace(/\S{17,}/g, word => word.replace(/.{16}
 // Box height from the measured, wrapped title, so long titles are not cut off.
 function nodeHeight(title) {
   const ctx = (nodeHeight.ctx ??= document.createElement('canvas').getContext('2d'));
-  ctx.font = '14px system-ui, "Segoe UI", sans-serif';
+  ctx.font = '500 13px "JetBrains Mono", ui-monospace, monospace';
   let lines = 1, width = 0;
   for (const word of wrappable(title).split(/[\s\u200b]+/)) {
     const w = ctx.measureText(word + ' ').width;
@@ -190,6 +192,29 @@ function nodeButton(id, label) {
   return button;
 }
 
+// A copy button on each command block - the core task is copying commands.
+function addCopyButtons(root) {
+  for (const pre of root.querySelectorAll('pre')) {
+    const code = pre.querySelector('code');
+    if (!code) continue;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-cmd';
+    btn.textContent = 'copy';
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.innerText);
+        btn.textContent = 'copied';
+        btn.classList.add('done');
+      } catch {
+        btn.textContent = 'failed';
+      }
+      setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('done'); }, 1400);
+    });
+    pre.appendChild(btn);
+  }
+}
+
 function fillPanel(node) {
   $('node-group').replaceChildren(...groupTag(groupById.get(node.group)));
   $('node-title').textContent = node.title;
@@ -198,6 +223,7 @@ function fillPanel(node) {
     FORBID_TAGS: ['style', 'form', 'button', 'textarea', 'select'],
     FORBID_ATTR: ['style', 'id', 'name', 'class'],
   });
+  addCopyButtons($('node-notes'));
   fillList($('node-links'), (node.links ?? []).map(l => {
     const a = document.createElement('a');
     Object.assign(a, { href: l.url, textContent: l.title, target: '_blank', rel: 'noopener noreferrer' });
@@ -212,12 +238,19 @@ function fillPanel(node) {
 // ---------- filters and search ----------
 
 function buildFilters() {
-  $('filters').replaceChildren(...map.groups.map(group => {
+  $('filters').replaceChildren(...map.groups.map((group, i) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.group = group.id;
     button.setAttribute('aria-pressed', 'true');
-    button.append(...groupTag(group));
+    button.style.setProperty('--c', group.color);
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = String(i + 1).padStart(2, '0');
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = group.label;
+    button.append(num, name);
     button.addEventListener('click', () => toggleGroup(group.id));
     return button;
   }));

@@ -2,48 +2,48 @@
   "groups": [
     {
       "id": "recon",
-      "label": "1 · Recon & Initial Access",
-      "color": "#e06c75"
+      "label": "Recon & Initial Access",
+      "color": "#3fc7b4"
     },
     {
       "id": "enum",
-      "label": "2 · Enumeration",
-      "color": "#61afef"
+      "label": "Enumeration",
+      "color": "#4aa6e6"
     },
     {
       "id": "cred",
-      "label": "3 · Credential Access",
-      "color": "#e5c07b"
+      "label": "Credential Access",
+      "color": "#7b84ea"
     },
     {
       "id": "privesc",
-      "label": "4 · Privilege Escalation",
-      "color": "#c678dd"
+      "label": "Privilege Escalation",
+      "color": "#a96fe0"
     },
     {
       "id": "lateral",
-      "label": "5 · Lateral Movement",
-      "color": "#56b6c2"
+      "label": "Lateral Movement",
+      "color": "#d96bc4"
     },
     {
       "id": "dominance",
-      "label": "6 · Domain Dominance",
-      "color": "#ff8c42"
+      "label": "Domain Dominance",
+      "color": "#ef5f6b"
     },
     {
       "id": "persist",
-      "label": "7 · Persistence",
-      "color": "#98c379"
+      "label": "Persistence",
+      "color": "#e8914a"
     },
     {
       "id": "evasion",
-      "label": "8 · Defense Evasion",
-      "color": "#8c92a4"
+      "label": "Defense Evasion",
+      "color": "#8aa0b2"
     },
     {
       "id": "detect",
-      "label": "9 · Detection & Mitigation",
-      "color": "#d279a6"
+      "label": "Detection & Mitigation",
+      "color": "#5bbf7a"
     }
   ],
   "nodes": [
