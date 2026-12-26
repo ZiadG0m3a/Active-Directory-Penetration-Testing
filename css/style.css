@@ -134,7 +134,7 @@ main { flex: 1; display: flex; min-height: 0; }
 
 /* ---------- command panel ---------- */
 #panel {
-  width: clamp(460px, 34vw, 560px); overflow: auto; padding: 14px 22px 28px;
+  width: clamp(520px, 42vw, 700px); overflow: auto; padding: 14px 24px 28px;
   background: var(--surface); border-left: 1px solid var(--line); overflow-wrap: anywhere;
 }
 .panel-bar { display: flex; align-items: center; gap: 8px; }
