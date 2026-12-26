@@ -3,8 +3,8 @@ import { validateMap } from './validate.js';
 const { cytoscape, marked, DOMPurify } = window;
 const $ = id => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const COL_GAP = 240;   // horizontal distance between phase lanes
-const ROW_GAP = 12;    // vertical gap between stacked nodes in a lane
+const COL_GAP = 300;   // horizontal distance between phase lanes (room for the lines)
+const ROW_GAP = 30;    // vertical gap between stacked nodes in a lane
 
 let cy, map, groupById, nodeGroup, selected = null;
 const hiddenGroups = new Set();
