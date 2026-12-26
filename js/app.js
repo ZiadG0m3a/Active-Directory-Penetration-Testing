@@ -68,8 +68,9 @@ function graphStyle() {
       color: '#0b1016', 'font-weight': 700,
     } },
     { selector: 'edge', style: {
-      width: 1.5, 'line-color': v('--edge'), 'target-arrow-color': v('--edge'), 'target-arrow-shape': 'triangle',
-      'arrow-scale': 0.9, 'curve-style': 'taxi', 'taxi-direction': 'horizontal', 'taxi-turn': '50%',
+      width: 2, 'line-color': 'data(scolor)', 'line-opacity': 0.6,
+      'target-arrow-color': 'data(scolor)', 'target-arrow-shape': 'triangle', 'arrow-scale': 1.1,
+      'curve-style': 'taxi', 'taxi-direction': 'horizontal', 'taxi-turn': '50%',
       'taxi-turn-min-distance': 6, label: 'data(label)', color: v('--muted'), 'font-size': 11,
       'font-family': mono,
       'text-background-color': v('--bg'), 'text-background-opacity': 1, 'text-background-padding': 3,
@@ -78,9 +79,14 @@ function graphStyle() {
     { selector: 'edge.intra', style: {
       'curve-style': 'unbundled-bezier', 'control-point-distances': [80], 'control-point-weights': [0.5],
     } },
-    { selector: '.dim', style: { opacity: 0.16 } },
-    { selector: 'edge.path', style: { width: 2.5, 'line-color': v('--accent'), 'target-arrow-color': v('--accent'), color: v('--text') } },
-    { selector: 'node.current', style: { 'border-width': 3.5, 'background-color': v('--raised') } },
+    { selector: '.dim', style: { opacity: 0.12 } },
+    // highlighted path: the hovered/selected node's connections, drawn on top
+    { selector: 'edge.path', style: {
+      width: 3, 'line-color': v('--accent'), 'line-opacity': 1, 'target-arrow-color': v('--accent'),
+      'arrow-scale': 1.2, color: v('--text'), 'font-weight': 700, 'z-index': 20,
+    } },
+    { selector: 'node.current', style: { 'border-width': 3.5, 'border-color': v('--accent'), 'z-index': 20 } },
+    { selector: 'node.near', style: { 'border-width': 2.5 } },
     { selector: '.off', style: { display: 'none' } },
   ];
 }
@@ -147,6 +153,7 @@ function buildGraph() {
         data: {
           id: 'e:' + i, source: 'n:' + e.from, target: 'n:' + e.to,
           label: isRoot(e.from) && isRoot(e.to) ? '' : (e.label ?? ''),
+          scolor: groupById.get(nodeGroup.get(e.from)).color,  // colour the line by its source phase
         },
         classes: nodeGroup.get(e.from) === nodeGroup.get(e.to) ? 'intra' : '',
       })),
@@ -156,8 +163,18 @@ function buildGraph() {
   fitView();
   cy.on('tap', 'node', evt => { const ref = evt.target.data('ref'); if (ref) go(ref); });
   cy.on('tap', evt => { if (evt.target === cy) go(null); });
-  cy.on('mouseover', 'node', evt => { if (evt.target.data('ref')) $('graph').style.cursor = 'pointer'; });
-  cy.on('mouseout', 'node', () => { $('graph').style.cursor = ''; });
+  // Hover any node to trace what it leads to / comes from.
+  cy.on('mouseover', 'node', evt => {
+    const n = evt.target;
+    if (!n.data('ref')) return;
+    $('graph').style.cursor = 'pointer';
+    applyHighlight(n);
+  });
+  cy.on('mouseout', 'node', evt => {
+    if (!evt.target.data('ref')) return;
+    $('graph').style.cursor = '';
+    applyHighlight(selected ? cyNode(selected) : null);
+  });
 }
 
 const cyNode = id => cy.getElementById('n:' + id);
@@ -183,6 +200,19 @@ function go(id) {
   selectFromHash();
 }
 
+// Dim everything except the given node and its direct connections, so the
+// line between "what leads to what" stands out. Pass null to clear.
+function applyHighlight(target) {
+  cy.elements().removeClass('dim path current near');
+  if (!target) return;
+  const edges = target.connectedEdges();
+  const path = target.union(edges).union(edges.connectedNodes());
+  cy.elements().not(path).not(':parent').addClass('dim');
+  edges.addClass('path');
+  edges.connectedNodes().not(target).addClass('near');
+  target.addClass('current');
+}
+
 function selectFromHash() {
   let id = null;
   if (location.hash.startsWith('#node=')) {
@@ -190,17 +220,12 @@ function selectFromHash() {
   }
   const node = map.nodes.find(n => n.id === id);
   selected = node ? node.id : null;
-  cy.elements().removeClass('dim path current');
   $('panel').hidden = !node;
-  if (!node) return cy.resize();
+  if (!node) { applyHighlight(null); return cy.resize(); }
 
   if (hiddenGroups.has(node.group)) toggleGroup(node.group);
   const target = cyNode(node.id);
-  const path = target.union(target.predecessors()).union(target.successors());
-  cy.elements().not(path).not(':parent').addClass('dim');
-  path.edges().addClass('path');
-  target.addClass('current');
-
+  applyHighlight(target);
   fillPanel(node);
   cy.resize();
   cy.stop();
