@@ -39,11 +39,6 @@
       "id": "evasion",
       "label": "Defense Evasion",
       "color": "#8aa0b2"
-    },
-    {
-      "id": "detect",
-      "label": "Detection & Mitigation",
-      "color": "#5bbf7a"
     }
   ],
   "nodes": [
@@ -496,54 +491,6 @@
       "title": "Timestomping",
       "group": "evasion",
       "notes": "```powershell\n$f='C:\\path\\tool.exe'\n$t=(Get-Item C:\\Windows\\System32\\kernel32.dll).LastWriteTime\n(Get-Item $f).CreationTime=$t\n(Get-Item $f).LastWriteTime=$t\n(Get-Item $f).LastAccessTime=$t\n```"
-    },
-    {
-      "id": "detect-root",
-      "title": "Detection & Mitigation",
-      "group": "detect",
-      "notes": "**Stage 9 - blue team.** Commands to switch on logging and hunt the techniques above. This is the core of the report deliverable."
-    },
-    {
-      "id": "event-logging",
-      "title": "Event Logging Baseline",
-      "group": "detect",
-      "notes": "```cmd\n:: Enable advanced audit policy (push via GPO to all DCs)\nauditpol /set /subcategory:\"Kerberos Service Ticket Operations\" /success:enable /failure:enable\nauditpol /set /subcategory:\"Directory Service Access\" /success:enable\n```\nKey IDs: 4624/4625 logon, 4768/4769 Kerberos, 4662 DCSync, 4720/4728 accounts, 4698 tasks."
-    },
-    {
-      "id": "sysmon",
-      "title": "Sysmon",
-      "group": "detect",
-      "notes": "```cmd\nsysmon64.exe -accepteula -i sysmonconfig-export.xml\nsysmon64.exe -c sysmonconfig-export.xml   :: update config later\n```\nConfig: github.com/SwiftOnSecurity/sysmon-config. Catches named pipes (PsExec), WMI, image loads."
-    },
-    {
-      "id": "ps-logging",
-      "title": "PowerShell Logging",
-      "group": "detect",
-      "notes": "```powershell\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging\" /v EnableScriptBlockLogging /t REG_DWORD /d 1\nreg add \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\Transcription\" /v EnableTranscripting /t REG_DWORD /d 1\n# Hunt: Get-WinEvent -LogName Microsoft-Windows-PowerShell/Operational (ID 4104)\n```"
-    },
-    {
-      "id": "detection-eng",
-      "title": "Per-Technique Detection",
-      "group": "detect",
-      "notes": "```powershell\n# Kerberoast: many 4769 with RC4 (0x17) from one host\nGet-WinEvent -FilterHashtable @{Logname='Security';Id=4769} |\n  ? { $_.Message -match '0x17' }\n```\n- DCSync: 4662 with the replication GUID `1131f6aa-...` from a non-DC\n- Golden ticket: 4769 with no preceding 4768 for the same user"
-    },
-    {
-      "id": "mitigations",
-      "title": "Hardening & Mitigations",
-      "group": "detect",
-      "notes": "```powershell\n# Rotate krbtgt TWICE (kills golden tickets)\n.\\Reset-KrbtgtKeyInteractive.ps1\n```\n- Enforce SMB signing + LDAP channel binding (stops relay)\n- Disable LLMNR / NBT-NS via GPO; deploy LAPS; use gMSA for services\n- Add admins to Protected Users; patch noPac / PrintNightmare; fix AD CS templates",
-      "links": [
-        {
-          "title": "Microsoft - securing AD",
-          "url": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/best-practices-for-securing-active-directory"
-        }
-      ]
-    },
-    {
-      "id": "honeytokens",
-      "title": "Honeytokens & Deception",
-      "group": "detect",
-      "notes": "```powershell\n# Honey SPN account (fake kerberoastable) - alert on any 4769 for it\nNew-ADUser -Name \"svc-sql-backup\" -ServicePrincipalNames @{Add=\"MSSQLSvc/honey.<domain>:1433\"} -Enabled $true\n```\nPlant honey creds in a share and alert on any 4624/4625 for that account."
     }
   ],
   "edges": [
@@ -580,11 +527,6 @@
     {
       "from": "persist-root",
       "to": "evasion-root",
-      "label": "next"
-    },
-    {
-      "from": "evasion-root",
-      "to": "detect-root",
       "label": "next"
     },
     {
@@ -838,30 +780,6 @@
     {
       "from": "evasion-root",
       "to": "timestomp"
-    },
-    {
-      "from": "detect-root",
-      "to": "event-logging"
-    },
-    {
-      "from": "detect-root",
-      "to": "sysmon"
-    },
-    {
-      "from": "detect-root",
-      "to": "ps-logging"
-    },
-    {
-      "from": "detect-root",
-      "to": "detection-eng"
-    },
-    {
-      "from": "detect-root",
-      "to": "mitigations"
-    },
-    {
-      "from": "detect-root",
-      "to": "honeytokens"
     },
     {
       "from": "mdns-poison",

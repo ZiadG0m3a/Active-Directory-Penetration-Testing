@@ -3,9 +3,10 @@ import { validateMap } from './validate.js';
 const { cytoscape, marked, DOMPurify } = window;
 const $ = id => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const LAYOUT = { name: 'dagre', rankDir: 'LR', nodeSep: 14, rankSep: 56, edgeSep: 8, ranker: 'tight-tree', padding: 24, animate: false };
+const COL_GAP = 240;   // horizontal distance between phase lanes
+const ROW_GAP = 12;    // vertical gap between stacked nodes in a lane
 
-let cy, map, groupById, selected = null;
+let cy, map, groupById, nodeGroup, selected = null;
 const hiddenGroups = new Set();
 
 // ---------- loading ----------
@@ -30,6 +31,7 @@ async function load() {
   if (!map.nodes.length) return showMessage('The map is empty. Add nodes to data/map.json.');
 
   groupById = new Map(map.groups.map(g => [g.id, g]));
+  nodeGroup = new Map(map.nodes.map(n => [n.id, n.group]));
   buildGraph();
   buildFilters();
   bindControls();
@@ -46,20 +48,35 @@ function showMessage(text) {
 function graphStyle() {
   const css = getComputedStyle(document.documentElement);
   const v = name => css.getPropertyValue(name).trim();
+  const mono = 'JetBrains Mono, ui-monospace, Consolas, monospace';
   return [
-    { selector: 'node', style: {
+    { selector: 'node[ref]', style: {
       shape: 'round-rectangle', width: 172, height: 'data(height)',
       'background-color': v('--surface'), 'border-width': 1.5, 'border-color': 'data(color)',
       label: 'data(title)', color: v('--text'), 'font-size': 13, 'font-weight': 500,
-      'font-family': 'JetBrains Mono, ui-monospace, Consolas, monospace',
+      'font-family': mono,
       'text-valign': 'center', 'text-halign': 'center', 'text-wrap': 'wrap', 'text-max-width': 146,
+    } },
+    // phase lane: a virtual frame, faint tint, no border
+    { selector: ':parent', style: {
+      shape: 'round-rectangle', 'background-color': 'data(color)', 'background-opacity': 0.07,
+      'border-width': 0, padding: '13px', events: 'no',
+    } },
+    // phase header (the stage's lead node), reads as the lane's title bar
+    { selector: 'node.root', style: {
+      'background-color': 'data(color)', 'background-opacity': 1, 'border-width': 0,
+      color: '#0b1016', 'font-weight': 700,
     } },
     { selector: 'edge', style: {
       width: 1.5, 'line-color': v('--edge'), 'target-arrow-color': v('--edge'), 'target-arrow-shape': 'triangle',
       'arrow-scale': 0.9, 'curve-style': 'taxi', 'taxi-direction': 'horizontal', 'taxi-turn': '50%',
       'taxi-turn-min-distance': 6, label: 'data(label)', color: v('--muted'), 'font-size': 11,
-      'font-family': 'JetBrains Mono, ui-monospace, Consolas, monospace',
+      'font-family': mono,
       'text-background-color': v('--bg'), 'text-background-opacity': 1, 'text-background-padding': 3,
+    } },
+    // same-lane links bow to the side so they never run through stacked nodes
+    { selector: 'edge.intra', style: {
+      'curve-style': 'unbundled-bezier', 'control-point-distances': [80], 'control-point-weights': [0.5],
     } },
     { selector: '.dim', style: { opacity: 0.16 } },
     { selector: 'edge.path', style: { width: 2.5, 'line-color': v('--accent'), 'target-arrow-color': v('--accent'), color: v('--text') } },
@@ -85,25 +102,61 @@ function nodeHeight(title) {
   return Math.max(46, lines * 18 + 22);
 }
 
+const isRoot = id => id.endsWith('-root');
+
+// Stack each phase's nodes in its own vertical lane; the root sits on top.
+function computePositions() {
+  const pos = {};
+  map.groups.forEach((g, gi) => {
+    const x = gi * COL_GAP;
+    const nodes = map.nodes
+      .filter(n => n.group === g.id)
+      .sort((a, b) => (isRoot(a.id) ? 0 : 1) - (isRoot(b.id) ? 0 : 1));
+    let y = 0;
+    for (const n of nodes) {
+      const h = nodeHeight(n.title);
+      pos[n.id] = { x, y: y + h / 2 };
+      y += h + ROW_GAP;
+    }
+  });
+  return pos;
+}
+
 function buildGraph() {
+  const pos = computePositions();
+  // Hub edges (phase -> its own techniques) stay in the data for the side
+  // panel, but the lane frame already groups them, so they aren't drawn.
+  const drawn = e => !(isRoot(e.from) && !isRoot(e.to));
   cy = cytoscape({
     container: $('graph'),
-    minZoom: 0.05, maxZoom: 2.5,
+    minZoom: 0.05, maxZoom: 2.5, autoungrabify: true,
     style: graphStyle(),
     elements: {
-      nodes: map.nodes.map(n => ({ data: {
-        id: 'n:' + n.id, ref: n.id, title: wrappable(n.title), color: groupById.get(n.group).color, height: nodeHeight(n.title),
-      } })),
-      edges: map.edges.map((e, i) => ({ data: {
-        id: 'e:' + i, source: 'n:' + e.from, target: 'n:' + e.to, label: e.label ?? '',
-      } })),
+      nodes: [
+        ...map.groups.map(g => ({ data: { id: 'lane:' + g.id, color: g.color }, selectable: false })),
+        ...map.nodes.map(n => ({
+          data: {
+            id: 'n:' + n.id, ref: n.id, title: wrappable(n.title),
+            color: groupById.get(n.group).color, height: nodeHeight(n.title), parent: 'lane:' + n.group,
+          },
+          position: pos[n.id],
+          classes: isRoot(n.id) ? 'root' : '',
+        })),
+      ],
+      edges: map.edges.filter(drawn).map((e, i) => ({
+        data: {
+          id: 'e:' + i, source: 'n:' + e.from, target: 'n:' + e.to,
+          label: isRoot(e.from) && isRoot(e.to) ? '' : (e.label ?? ''),
+        },
+        classes: nodeGroup.get(e.from) === nodeGroup.get(e.to) ? 'intra' : '',
+      })),
     },
-    layout: LAYOUT,
+    layout: { name: 'preset' },
   });
   fitView();
-  cy.on('tap', 'node', evt => go(evt.target.data('ref')));
+  cy.on('tap', 'node', evt => { const ref = evt.target.data('ref'); if (ref) go(ref); });
   cy.on('tap', evt => { if (evt.target === cy) go(null); });
-  cy.on('mouseover', 'node', () => { $('graph').style.cursor = 'pointer'; });
+  cy.on('mouseover', 'node', evt => { if (evt.target.data('ref')) $('graph').style.cursor = 'pointer'; });
   cy.on('mouseout', 'node', () => { $('graph').style.cursor = ''; });
 }
 
@@ -117,7 +170,8 @@ function fitView() {
 }
 
 function relayout() {
-  cy.elements().not('.off').layout(LAYOUT).run();
+  const pos = computePositions();
+  cy.nodes('[ref]').positions(n => pos[n.data('ref')]);
   fitView();
 }
 
@@ -143,7 +197,7 @@ function selectFromHash() {
   if (hiddenGroups.has(node.group)) toggleGroup(node.group);
   const target = cyNode(node.id);
   const path = target.union(target.predecessors()).union(target.successors());
-  cy.elements().not(path).addClass('dim');
+  cy.elements().not(path).not(':parent').addClass('dim');
   path.edges().addClass('path');
   target.addClass('current');
 
@@ -264,6 +318,7 @@ function toggleGroup(id) {
     if (button.dataset.group === id) button.setAttribute('aria-pressed', String(!hide));
   }
   for (const n of map.nodes) if (n.group === id) cyNode(n.id).toggleClass('off', hide);
+  cy.getElementById('lane:' + id).toggleClass('off', hide);
   if (hide && selected !== null && map.nodes.find(n => n.id === selected).group === id) go(null);
 }
 
