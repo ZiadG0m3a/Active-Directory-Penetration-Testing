@@ -291,7 +291,13 @@ function addCopyButtons(root) {
       }
       setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('done'); }, 1400);
     });
-    pre.appendChild(btn);
+    // Anchor the button to a non-scrolling wrapper so it stays pinned
+    // when a long command scrolls sideways inside <pre>.
+    const wrap = document.createElement('div');
+    wrap.className = 'pre-wrap';
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
+    wrap.appendChild(btn);
   }
 }
 

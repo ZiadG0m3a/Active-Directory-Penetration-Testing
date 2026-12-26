@@ -166,8 +166,9 @@ main { flex: 1; display: flex; min-height: 0; }
   background: var(--raised); color: var(--text);
 }
 /* command blocks */
+#node-notes .pre-wrap { position: relative; margin: 0 0 12px; }
 #node-notes pre {
-  position: relative; margin: 0 0 12px; padding: 12px 13px;
+  margin: 0; padding: 12px 13px;
   overflow: auto; overflow-wrap: normal;
   background: var(--bg); border: 1px solid var(--line);
   border-left: 2px solid var(--accent); border-radius: 4px;
@@ -179,7 +180,7 @@ main { flex: 1; display: flex; min-height: 0; }
   border: 1px solid var(--line); border-radius: 3px; opacity: 0;
   transition: opacity .12s;
 }
-#node-notes pre:hover .copy-cmd, #node-notes pre:focus-within .copy-cmd, .copy-cmd:focus { opacity: 1; }
+#node-notes .pre-wrap:hover .copy-cmd, #node-notes .pre-wrap:focus-within .copy-cmd, .copy-cmd:focus { opacity: 1; }
 .copy-cmd.done { color: var(--accent); border-color: var(--accent); opacity: 1; }
 #node-notes img { max-width: 100%; }
 #node-notes table { display: block; overflow-x: auto; border-collapse: collapse; }
