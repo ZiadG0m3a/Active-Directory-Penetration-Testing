@@ -3,7 +3,7 @@ import { validateMap } from './validate.js';
 const { cytoscape, marked, DOMPurify } = window;
 const $ = id => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const LAYOUT = { name: 'dagre', rankDir: 'LR', nodeSep: 28, rankSep: 90, padding: 40, animate: false };
+const LAYOUT = { name: 'dagre', rankDir: 'LR', nodeSep: 14, rankSep: 56, edgeSep: 8, ranker: 'tight-tree', padding: 24, animate: false };
 
 let cy, map, groupById, selected = null;
 const hiddenGroups = new Set();
@@ -56,7 +56,8 @@ function graphStyle() {
     } },
     { selector: 'edge', style: {
       width: 1.5, 'line-color': v('--edge'), 'target-arrow-color': v('--edge'), 'target-arrow-shape': 'triangle',
-      'arrow-scale': 0.9, 'curve-style': 'bezier', label: 'data(label)', color: v('--muted'), 'font-size': 11,
+      'arrow-scale': 0.9, 'curve-style': 'taxi', 'taxi-direction': 'horizontal', 'taxi-turn': '50%',
+      'taxi-turn-min-distance': 6, label: 'data(label)', color: v('--muted'), 'font-size': 11,
       'font-family': 'JetBrains Mono, ui-monospace, Consolas, monospace',
       'text-background-color': v('--bg'), 'text-background-opacity': 1, 'text-background-padding': 3,
     } },
@@ -111,8 +112,8 @@ const cyNode = id => cy.getElementById('n:' + id);
 // Fit everything, without blowing up small maps.
 function fitView() {
   const shown = cy.elements(':visible');
-  cy.fit(shown, 40);
-  if (cy.zoom() > 1.2) { cy.zoom(1.2); cy.center(shown); }
+  cy.fit(shown, 28);
+  if (cy.zoom() > 1.4) { cy.zoom(1.4); cy.center(shown); }
 }
 
 function relayout() {
