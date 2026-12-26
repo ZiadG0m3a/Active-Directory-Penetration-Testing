@@ -12,7 +12,10 @@
 </head>
 <body>
 <header>
-  <h1>Active Directory Penetration Testing</h1>
+  <div class="title">
+    <h1>Active Directory Penetration Testing</h1>
+    <p class="subtitle">Click any node to see its commands</p>
+  </div>
   <div class="search">
     <input id="search" type="search" placeholder="Search nodes" aria-label="Search nodes" aria-controls="results" autocomplete="off">
     <ul id="results" aria-label="Matching nodes" hidden></ul>
@@ -30,6 +33,10 @@
       <button id="reset" type="button">Reset layout</button>
     </div>
     <div id="message" role="status" hidden></div>
+    <div id="hint" hidden>
+      <span>&#128072; Click any node to see its commands</span>
+      <button id="hint-ok" type="button">Got it</button>
+    </div>
   </div>
   <aside id="panel" aria-labelledby="node-title" hidden>
     <div class="panel-bar">

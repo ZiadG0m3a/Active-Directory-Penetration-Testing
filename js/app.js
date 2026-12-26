@@ -34,11 +34,24 @@ async function load() {
   buildFilters();
   bindControls();
   selectFromHash();
+  maybeShowHint();
 }
 
 function showMessage(text) {
   $('message').textContent = text;
   $('message').hidden = false;
+}
+
+// First-time cue that nodes are clickable; shown until the first node opens.
+function maybeShowHint() {
+  let seen = false;
+  try { seen = localStorage.getItem('hintSeen') === '1'; } catch { /* storage blocked */ }
+  if (!seen && selected === null) $('hint').hidden = false;
+}
+
+function hideHint() {
+  $('hint').hidden = true;
+  try { localStorage.setItem('hintSeen', '1'); } catch { /* storage blocked */ }
 }
 
 // ---------- graph ----------
@@ -136,6 +149,7 @@ function selectFromHash() {
   cy.elements().removeClass('dim path current');
   $('panel').hidden = !node;
   if (!node) return cy.resize();
+  hideHint();
 
   if (hiddenGroups.has(node.group)) toggleGroup(node.group);
   const target = cyNode(node.id);
@@ -276,6 +290,7 @@ function bindControls() {
   $('zoom-out').addEventListener('click', () => zoomBy(1 / 1.3));
   $('fit').addEventListener('click', fitView);
   $('reset').addEventListener('click', relayout);
+  $('hint-ok').addEventListener('click', hideHint);
   $('close').addEventListener('click', () => { go(null); $('search').focus(); });
   $('copy').addEventListener('click', async () => {
     try {
