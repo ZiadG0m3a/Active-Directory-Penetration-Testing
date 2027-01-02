@@ -3,7 +3,7 @@
 An interactive map of the AD attack lifecycle: nodes connected by lines, with
 **runnable commands** behind each node. Click a node to see its commands.
 
-**▶ [Open the live map](https://ziadg0m3a.github.io/Active-Directory-Penetration-Testing/)**
+**▶ [Open the live map](https://ziadg0m3a.github.io/ADSec-Agent-Pentesting-Methodology/)**
 
 > Educational / authorized testing only. Run these only against systems you own
 > or are explicitly contracted to assess.
